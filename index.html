@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Minit Curai PPD Mersing</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        /* Semua gaya CSS dikekalkan */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #F0F2F5 0%, #E8EBF0 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .page {
+            display: none;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.8);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .loader {
+            border: 8px solid #f3f3f3;
+            border-radius: 50%;
+            border-top: 8px solid #003366;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .loading-text {
+            font-size: 1.2em;
+            color: #003366;
+            font-weight: 500;
+        }
+
+
+        .header {
+            background: #003366;
+            color: white;
+            padding: 20px 0;
+            margin-bottom: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 51, 102, 0.15);
+        }
+
+        .header h1 {
+            font-size: 2.2em;
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            text-align: center;
+            font-size: 1.1em;
+            opacity: 0.9;
+            font-weight: 300;
+        }
+
+        .login-container {
+            max-width: 450px;
+            margin: 80px auto;
+            background: white;
+            padding: 50px 40px;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 51, 102, 0.1);
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #003366;
+        }
+
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #E8EBF0;
+            border-radius: 8px;
+            font-size: 16px;
+            font-family: 'Poppins', sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+            outline: none;
+            border-color: #D4AF37;
+            box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.1);
+        }
+        
+        .form-group textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        .btn {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Poppins', sans-serif;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+        
+        .btn:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: #003366;
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #004080;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 51, 102, 0.3);
+        }
+
+        .btn-success { background: #28a745; color: white; }
+        .btn-success:hover:not(:disabled) { background: #218838; transform: translateY(-2px); }
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-danger:hover:not(:disabled) { background: #c82333; transform: translateY(-2px); }
+        .btn-secondary { background: #6c757d; color: white; }
+        .btn-secondary:hover:not(:disabled) { background: #5a6268; transform: translateY(-2px); }
+
+        .btn-large {
+            width: 100%;
+            padding: 18px;
+            font-size: 18px;
+            margin-bottom: 15px;
+        }
+
+        .btn-create {
+            background: #D4AF37;
+            color: #003366;
+            font-weight: 600;
+            font-size: 18px;
+            padding: 20px;
+            margin: 30px 0;
+            width: 100%;
+        }
+
+        .btn-create:hover:not(:disabled) {
+            background: #B8941F;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(212, 175, 55, 0.3);
+        }
+
+        .logout-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: #dc3545;
+            color: white !important;
+            padding: 10px 20px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .logout-btn:hover { background: #c82333; }
+        
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            margin-bottom: 25px;
+            position: relative;
+        }
+
+        .card h2 {
+            color: #003366;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            font-weight: 600;
+        }
+
+        .list-item {
+            background: #F8F9FA;
+            padding: 16px 20px;
+            margin-bottom: 12px;
+            border-radius: 8px;
+            border-left: 4px solid #D4AF37;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .list-item.status-disahkan { border-left-color: #28a745; }
+        .list-item.status-ditolak { border-left-color: #dc3545; }
+
+
+        .list-item:hover {
+            background: #E9ECEF;
+            transform: translateX(5px);
+        }
+
+        .list-item strong {
+            color: #003366;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .list-item span {
+            color: #6c757d;
+            font-size: 14px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 40px;
+        }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .table th, .table td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid #E8EBF0;
+        }
+
+        .table th {
+            background: #F8F9FA;
+            font-weight: 600;
+            color: #003366;
+        }
+
+        .table tr:hover { background: #F8F9FA; }
+        
+        .welcome-text {
+            font-size: 1.3em;
+            color: #003366;
+            margin-bottom: 30px;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .section { margin-bottom: 40px; }
+        
+        .read-only-field {
+            background: #F8F9FA;
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            border-left: 3px solid #D4AF37;
+        }
+
+        .read-only-field strong {
+            color: #003366;
+            display: block;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+        
+        .modal {
+            display: none; 
+            position: fixed; 
+            z-index: 1000; 
+            left: 0;
+            top: 0;
+            width: 100%; 
+            height: 100%; 
+            overflow: auto; 
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            margin: 15% auto;
+            padding: 30px;
+            border: 1px solid #888;
+            width: 90%;
+            max-width: 500px;
+            border-radius: 12px;
+            animation: fadeIn 0.3s;
+        }
+        
+        .modal-content h3 {
+             color: #003366; margin-bottom: 20px;
+        }
+
+        .filter-container {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+
+        @media (max-width: 768px) {
+            .form-row { grid-template-columns: 1fr; }
+            .form-actions { flex-direction: column; }
+            .logout-btn {
+                position: relative;
+                top: auto;
+                right: auto;
+                display: block;
+                text-align: center;
+                margin: -10px auto 20px auto;
+                width: fit-content;
+            }
+            .filter-container {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="loader"></div>
+        <div class="loading-text">Memproses...</div>
+    </div>
+
+    <!-- Halaman 1: Log Masuk -->
+    <div id="login" class="page active">
+        <div class="login-container">
+            <div class="header">
+                <h1>Aplikasi Minit Curai</h1>
+                <p>Sektor Pembelajaran, PPD Mersing</p>
+            </div>
+            
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="userId">ID Pengguna (No. KP)</label>
+                    <input type="text" id="userId" placeholder="Masukkan No. KP anda" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">Kata Laluan</label>
+                    <input type="password" id="password" placeholder="Masukkan kata laluan" required>
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-large">Log Masuk</button>
+            </form>
+            
+            <div style="text-align: center; margin-top: 20px; padding-top: 20px; border-top: 1px solid #E8EBF0;">
+                <p style="color: #6c757d; font-size: 14px; margin-bottom: 10px;">Akses Khas</p>
+                <button type="button" class="btn btn-secondary" onclick="showPage('admin-verification')" style="padding: 8px 16px; font-size: 13px;">
+                    🔧 Halaman Admin
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Halaman 2: Pengesahan Pentadbir -->
+    <div id="admin-verification" class="page">
+        <div class="login-container">
+            <div class="header">
+                <h1>Pengesahan Pentadbir</h1>
+                <p>Masukkan kata laluan pentadbir</p>
+            </div>
+            
+            <form id="adminVerificationForm">
+                <div class="form-group">
+                    <label for="adminPassword">Kata Laluan Admin</label>
+                    <input type="password" id="adminPassword" placeholder="Kata laluan rahsia" required>
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-large">Sahkan</button>
+            </form>
+             <div style="text-align: center; margin-top: 20px;">
+                <button type="button" class="btn btn-secondary" onclick="showPage('login')" style="padding: 10px 20px; font-size: 14px;">
+                    🔙 Kembali ke Log Masuk
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Halaman 3: Utama Pegawai -->
+    <div id="pegawai-main" class="page">
+        <div class="container">
+             <div class="card">
+                <a href="#" class="logout-btn" onclick="logout()">Log Keluar</a>
+                <div class="welcome-text" id="welcomeMessage">Selamat Datang</div>
+                <button class="btn btn-create" onclick="openNewMinitForm()">
+                    ✨ + Cipta Minit Curai Baru
+                </button>
+                <h2>📋 Minit Curai Terdahulu</h2>
+                <div id="minitList"></div>
+             </div>
+        </div>
+    </div>
+    
+    <!-- Halaman 4: Utama Pengesah -->
+    <div id="pengesah-main" class="page">
+        <div class="container">
+            <div class="card">
+                <a href="#" class="logout-btn" onclick="logout()">Log Keluar</a>
+                <h2>🔍 Dashboard Pengesahan</h2>
+                <div id="pengesahMinitList"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Halaman 5: Admin -->
+    <div id="admin" class="page">
+        <div class="container">
+            <div class="card section">
+                <a href="#" class="logout-btn" onclick="logout()">Log Keluar</a>
+                <h2>👤 Tambah Pengguna Baru</h2>
+                
+                <form id="addUserForm">
+                     <div class="form-row">
+                        <div class="form-group">
+                            <label for="nama-penuh">Nama Penuh Pegawai</label>
+                            <input type="text" id="nama-penuh" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="jawatan">Jawatan</label>
+                            <input type="text" id="jawatan" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="no-kp">No. KP (ID Pengguna)</label>
+                            <input type="text" id="no-kp" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="kata-laluan-temp">Kata Laluan</label>
+                            <input type="password" id="kata-laluan-temp" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="peranan">Peranan</label>
+                        <select id="peranan" required>
+                            <option value="">Pilih Peranan</option>
+                            <option value="pegawai">Pegawai</option>
+                            <option value="pengesah">Pengesah</option>
+                            <option value="pembantu-tadbir">Pembantu Tadbir</option>
+                        </select>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">➕ Tambah Pengguna</button>
+                </form>
+            </div>
+            
+            <div class="card">
+                <h2>📊 Senarai Pengguna Sedia Ada</h2>
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Nama</th>
+                            <th>Jawatan</th>
+                            <th>No. KP</th>
+                            <th>Peranan</th>
+                            <th>Tindakan</th>
+                        </tr>
+                    </thead>
+                    <tbody id="userTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Halaman 6: Borang Minit Curai Baru -->
+    <div id="borang-baru" class="page">
+         <div class="container">
+            <div class="card">
+                <a href="#" class="logout-btn" onclick="logout()">Log Keluar</a>
+                <h2 id="borangTitle">📝 Borang Minit Curai</h2>
+                
+                <form id="minitCuraiForm">
+                    <input type="hidden" id="editingMinitId">
+                    <div class="form-group">
+                        <label for="tarikh">Tarikh Mesyuarat/Program</label>
+                        <input type="date" id="tarikh" required>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="masa-mula">Masa Mula</label>
+                            <input type="time" id="masa-mula" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="masa-tamat">Masa Tamat</label>
+                            <input type="time" id="masa-tamat" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="tempat">Tempat</label>
+                        <input type="text" id="tempat" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="anjuran">Anjuran</label>
+                        <input type="text" id="anjuran" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="tajuk">Tajuk / Perkara</label>
+                        <input type="text" id="tajuk" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="kehadiran">Senarai Kehadiran</label>
+                        <textarea id="kehadiran" required></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="perbincangan">Isu / Perbincangan Utama</label>
+                        <textarea id="perbincangan" required></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="tindakan">Tindakan Susulan</label>
+                        <textarea id="tindakan" required></textarea>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">📤 Hantar untuk Pengesahan</button>
+                        <button type="button" class="btn btn-secondary" onclick="saveDraft()">💾 Simpan sebagai Draf</button>
+                        <button type="button" class="btn btn-secondary" onclick="showPage('pegawai-main')">🔙 Kembali</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Halaman 7: Paparan Minit (Untuk semua peranan) -->
+    <div id="paparan-minit" class="page">
+        <div class="container">
+            <div class="card" id="detailMinitCard"></div>
+        </div>
+    </div>
+
+    <!-- Halaman 8: Utama Pembantu Tadbir -->
+    <div id="pt-main" class="page">
+        <div class="container">
+             <div class="card">
+                <a href="#" class="logout-btn" onclick="logout()">Log Keluar</a>
+                <h2>🗂️ Arkib Semua Minit Curai</h2>
+                <p>Lihat dan jana laporan daripada semua minit curai yang telah direkodkan.</p>
+                
+                <div class="filter-container">
+                    <div class="form-group" style="flex-grow: 1;">
+                        <label for="filterNama">Tapis Mengikut Nama Pegawai</label>
+                        <input type="text" id="filterNama" placeholder="Taip nama untuk menapis...">
+                    </div>
+                    <div class="form-group">
+                        <label for="filterTarikh">Tapis Mengikut Tarikh</label>
+                        <input type="date" id="filterTarikh">
+                    </div>
+                    <button class="btn btn-secondary" onclick="clearFilters()">Set Semula</button>
+                </div>
+
+                <div id="ptMinitList"></div>
+             </div>
+        </div>
+    </div>
+    
+    <!-- Modal untuk Edit Pengguna -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+             <h3>✏️ Edit Pengguna</h3>
+             <form id="editUserForm">
+                <input type="hidden" id="editUserId">
+                <div class="form-group">
+                    <label for="editNama">Nama Penuh</label>
+                    <input type="text" id="editNama" required>
+                </div>
+                 <div class="form-group">
+                    <label for="editJawatan">Jawatan</label>
+                    <input type="text" id="editJawatan" required>
+                </div>
+                <div class="form-group">
+                    <label for="editNoKp">No. KP</label>
+                    <input type="text" id="editNoKp" required disabled>
+                </div>
+                 <div class="form-group">
+                    <label for="editPeranan">Peranan</label>
+                    <select id="editPeranan" required>
+                        <option value="pegawai">Pegawai</option>
+                        <option value="pengesah">Pengesah</option>
+                        <option value="pembantu-tadbir">Pembantu Tadbir</option>
+                    </select>
+                </div>
+                 <div class="form-group">
+                    <label for="editKataLaluan">Kata Laluan Baru (biarkan kosong jika tidak mahu tukar)</label>
+                    <input type="password" id="editKataLaluan" placeholder="Masukkan kata laluan baru">
+                </div>
+                <div style="display: flex; gap: 15px; justify-content: flex-end; margin-top: 30px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeEditModal()">Batal</button>
+                    <button type="submit" class="btn btn-primary">💾 Simpan Perubahan</button>
+                </div>
+             </form>
+        </div>
+    </div>
+
+    <script>
+        // ===================================================================================
+        // BAHAGIAN ENJIN UTAMA (JAVASCRIPT) - VERSI GOOGLE SHEETS
+        // ===================================================================================
+
+        const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbw1NoMbSQHKEeXugESRVbWYh53J2hzl8cmqwhQLsDyPVALd0amAT3Pg1ydMwK_B3tyj/exec';
+
+        let users = {};
+        let allMinit = [];
+        let currentUser = null;
+        const ADMIN_SECRET_PASSWORD = 'adminppd';
+
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        function showLoading(show) {
+            loadingOverlay.style.display = show ? 'flex' : 'none';
+        }
+
+        async function callGoogleScript(action, payload = {}) {
+            showLoading(true);
+            try {
+                const response = await fetch(WEB_APP_URL, {
+                    method: 'POST',
+                    mode: 'cors',
+                    redirect: 'follow',
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({ action, ...payload })
+                });
+                if (!response.ok) throw new Error(`Ralat Rangkaian: ${response.statusText}`);
+                const result = await response.json();
+                if (result.status === 'success') {
+                    return result.data;
+                } else {
+                    throw new Error(result.message || 'Ralat tidak diketahui dari pelayan.');
+                }
+            } catch (error) {
+                console.error(`Ralat pada tindakan '${action}':`, error);
+                alert(`Gagal berhubung dengan pangkalan data: ${error.message}`);
+                return null;
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+            const newPage = document.getElementById(pageId);
+            if (newPage) newPage.classList.add('active');
+            window.scrollTo(0, 0);
+        }
+        
+        function logout() {
+            currentUser = null;
+            document.getElementById('loginForm').reset();
+            showPage('login');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('filterNama').addEventListener('input', () => renderPTMinitList());
+            document.getElementById('filterTarikh').addEventListener('change', () => renderPTMinitList());
+            loadInitialData(); 
+        });
+
+        async function loadInitialData() {
+            const allUsers = await callGoogleScript('getAllUsers');
+            if (allUsers) {
+                users = allUsers.reduce((acc, user) => {
+                    acc[user.no_kp] = user;
+                    return acc;
+                }, {});
+            }
+            const allMinitData = await callGoogleScript('getAllMinit');
+            if (allMinitData) {
+                allMinit = allMinitData;
+            }
+        }
+
+
+        // ===================================================================================
+        // LOGIK LOG MASUK
+        // ===================================================================================
+        document.getElementById('loginForm').addEventListener('submit', async function(event) {
+            event.preventDefault();
+            const userId = document.getElementById('userId').value;
+            const password = document.getElementById('password').value;
+            
+            await loadInitialData();
+            const user = users[userId];
+
+            if (user && user.kata_laluan === password) {
+                currentUser = { id: userId, ...user };
+                if (user.peranan === 'pegawai') {
+                    document.getElementById('welcomeMessage').textContent = `Selamat Datang, ${user.nama}`;
+                    renderMinitList();
+                    showPage('pegawai-main');
+                } else if (user.peranan === 'pengesah') {
+                    renderPengesahList();
+                    showPage('pengesah-main');
+                } else if (user.peranan === 'pembantu-tadbir') {
+                    renderPTMinitList();
+                    showPage('pt-main');
+                }
+            } else {
+                alert('❌ No. KP atau Kata Laluan tidak sah!');
+            }
+        });
+
+        document.getElementById('adminVerificationForm').addEventListener('submit', async function(event) {
+            event.preventDefault();
+            const adminPassword = document.getElementById('adminPassword').value;
+            if (adminPassword === ADMIN_SECRET_PASSWORD) {
+                showPage('admin');
+                await renderUserTable();
+            } else {
+                alert('❌ Kata laluan pentadbir tidak sah!');
+            }
+            event.target.reset();
+        });
+
+
+        // ===================================================================================
+        // LOGIK HALAMAN ADMIN
+        // ===================================================================================
+        const userTableBody = document.getElementById('userTableBody');
+        async function renderUserTable() {
+            await loadInitialData();
+            userTableBody.innerHTML = '';
+            Object.keys(users).forEach(userId => {
+                const user = users[userId];
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${user.nama}</td>
+                    <td>${user.jawatan}</td>
+                    <td>${userId}</td>
+                    <td>${user.peranan.charAt(0).toUpperCase() + user.peranan.slice(1)}</td>
+                    <td>
+                        <button class="btn btn-secondary btn-sm" style="padding: 6px 12px; margin-right: 8px;" onclick="openEditModal('${userId}')">✏️ Edit</button>
+                        <button class="btn btn-danger btn-sm" style="padding: 6px 12px;" onclick="deleteUser('${userId}')">🗑️ Padam</button>
+                    </td>
+                `;
+                userTableBody.appendChild(row);
+            });
+        }
+        
+        document.getElementById('addUserForm').addEventListener('submit', async function(event) {
+            event.preventDefault();
+            const newUser = {
+                no_kp: document.getElementById('no-kp').value,
+                nama: document.getElementById('nama-penuh').value,
+                jawatan: document.getElementById('jawatan').value,
+                kata_laluan: document.getElementById('kata-laluan-temp').value,
+                peranan: document.getElementById('peranan').value
+            };
+
+            if (users[newUser.no_kp]) {
+                alert('❌ Ralat: No. KP ini telah wujud dalam sistem!');
+                return;
+            }
+
+            const result = await callGoogleScript('addUser', { data: newUser });
+            if (result) {
+                alert(`✅ Pengguna "${newUser.nama}" telah berjaya ditambah!`);
+                event.target.reset();
+                await renderUserTable();
+            }
+        });
+
+        async function deleteUser(userId) {
+            if (confirm(`⚠️ Adakah anda pasti ingin memadam pengguna dengan No. KP: ${userId}?`)) {
+                const result = await callGoogleScript('deleteUser', { id: userId });
+                if (result) {
+                    alert('🗑️ Pengguna telah berjaya dipadam.');
+                    await renderUserTable();
+                }
+            }
+        }
+        
+        const editModal = document.getElementById('editModal');
+        function openEditModal(userId) {
+            const user = users[userId];
+            document.getElementById('editUserId').value = userId;
+            document.getElementById('editNama').value = user.nama;
+            document.getElementById('editJawatan').value = user.jawatan;
+            document.getElementById('editNoKp').value = userId;
+            document.getElementById('editPeranan').value = user.peranan;
+            document.getElementById('editKataLaluan').value = ''; // Kosongkan medan kata laluan
+            editModal.style.display = 'block';
+        }
+
+        function closeEditModal() { editModal.style.display = 'none'; }
+
+        document.getElementById('editUserForm').addEventListener('submit', async function(event) {
+            event.preventDefault();
+            const updatedUser = {
+                no_kp: document.getElementById('editUserId').value,
+                nama: document.getElementById('editNama').value,
+                jawatan: document.getElementById('editJawatan').value,
+                peranan: document.getElementById('editPeranan').value
+            };
+
+            const newPassword = document.getElementById('editKataLaluan').value;
+            if (newPassword) {
+                updatedUser.kata_laluan = newPassword;
+            }
+            
+            const result = await callGoogleScript('updateUser', { id: updatedUser.no_kp, data: updatedUser });
+            if(result) {
+                alert('✅ Maklumat pengguna telah berjaya dikemaskini!');
+                closeEditModal();
+                await renderUserTable();
+            }
+        });
+        
+        window.onclick = function(event) {
+            if (event.target == editModal) {
+                closeEditModal();
+            }
+        }
+
+        // ===================================================================================
+        // LOGIK PEGAWAI, PENGESAH & PEMBANTU TADBIR
+        // ===================================================================================
+        const minitCuraiForm = document.getElementById('minitCuraiForm');
+        
+        function openNewMinitForm() {
+            document.getElementById('borangTitle').textContent = '📝 Borang Minit Curai Baru';
+            minitCuraiForm.reset();
+            document.getElementById('editingMinitId').value = '';
+            document.getElementById('tarikh').value = new Date().toISOString().split('T')[0];
+            showPage('borang-baru');
+        }
+
+        minitCuraiForm.addEventListener('submit', function(event) {
+            event.preventDefault();
+            handleFormSubmit('Menunggu Pengesahan');
+        });
+
+        function saveDraft() { handleFormSubmit('Draf'); }
+
+        async function handleFormSubmit(status) {
+            const editingId = document.getElementById('editingMinitId').value;
+            const minitDetails = {
+                no_kp_pegawai: currentUser.id,
+                tarikh: document.getElementById('tarikh').value,
+                masa_mula: document.getElementById('masa-mula').value,
+                masa_tamat: document.getElementById('masa-tamat').value,
+                tempat: document.getElementById('tempat').value,
+                anjuran: document.getElementById('anjuran').value,
+                tajuk: document.getElementById('tajuk').value,
+                kehadiran: document.getElementById('kehadiran').value,
+                perbincangan: document.getElementById('perbincangan').value,
+                tindakan: document.getElementById('tindakan').value,
+                status: status
+            };
+
+            let result;
+            if (editingId) {
+                result = await callGoogleScript('updateMinit', { id: editingId, data: minitDetails });
+            } else {
+                minitDetails.id = Date.now().toString();
+                result = await callGoogleScript('addMinit', { data: minitDetails });
+            }
+
+            if (result) {
+                 if (status === 'Draf' && !editingId) {
+                    alert('💾 Minit curai telah disimpan sebagai draf!');
+                } else if (status === 'Draf' && editingId) {
+                    alert('✅ Draf telah berjaya dikemaskini!');
+                }
+                else {
+                    alert('✅ Minit curai telah dihantar untuk pengesahan!');
+                }
+                minitCuraiForm.reset();
+                await renderMinitList();
+                showPage('pegawai-main');
+            }
+        }
+
+        async function renderMinitList() {
+            await loadInitialData();
+            const container = document.getElementById('minitList');
+            container.innerHTML = '';
+            const userMinit = allMinit.filter(m => m.no_kp_pegawai == currentUser.id).sort((a, b) => b.id - a.id);
+
+            if (userMinit.length === 0) {
+                container.innerHTML = '<p>Tiada minit curai terdahulu dijumpai.</p>';
+                return;
+            }
+            userMinit.forEach(minit => createMinitListItem(minit, container));
+        }
+        
+        function createMinitListItem(minit, container){
+            const item = document.createElement('div');
+            item.className = 'list-item';
+            if(minit.status === 'Disahkan') item.classList.add('status-disahkan');
+            if(minit.status.startsWith('Ditolak')) item.classList.add('status-ditolak');
+
+            item.innerHTML = `
+                <strong>${minit.tarikh} - ${minit.tajuk}</strong>
+                <span>Status: ${minit.status}</span>
+            `;
+            item.onclick = () => showMinitDetail(minit.id);
+            container.appendChild(item);
+        }
+
+        function editDraft(minitId) {
+            const minit = allMinit.find(m => m.id == minitId);
+            if (!minit) return;
+
+            document.getElementById('borangTitle').textContent = '✍️ Edit Draf Minit Curai';
+            document.getElementById('editingMinitId').value = minit.id;
+            document.getElementById('tarikh').value = minit.tarikh;
+            document.getElementById('masa-mula').value = minit.masa_mula;
+            document.getElementById('masa-tamat').value = minit.masa_tamat;
+            document.getElementById('tempat').value = minit.tempat;
+            document.getElementById('anjuran').value = minit.anjuran;
+            document.getElementById('tajuk').value = minit.tajuk;
+            document.getElementById('kehadiran').value = minit.kehadiran;
+            document.getElementById('perbincangan').value = minit.perbincangan;
+            document.getElementById('tindakan').value = minit.tindakan;
+
+            showPage('borang-baru');
+        }
+
+        async function deleteDraft(minitId) {
+            if (confirm('⚠️ Adakah anda pasti ingin memadam draf ini?')) {
+                const result = await callGoogleScript('deleteMinit', { id: minitId });
+                if(result) {
+                    alert('🗑️ Draf telah berjaya dipadam.');
+                    await renderMinitList();
+                    showPage('pegawai-main');
+                }
+            }
+        }
+
+        async function renderPengesahList() {
+            await loadInitialData();
+            const container = document.getElementById('pengesahMinitList');
+            container.innerHTML = '';
+            const pendingMinit = allMinit.filter(m => m.status === 'Menunggu Pengesahan').sort((a, b) => b.id - a.id);
+
+            if (pendingMinit.length === 0) {
+                container.innerHTML = '<p>Tiada minit curai yang memerlukan pengesahan buat masa ini.</p>';
+                return;
+            }
+
+            pendingMinit.forEach(minit => {
+                const officer = users[minit.no_kp_pegawai];
+                if (!officer) return;
+                const item = document.createElement('div');
+                item.className = 'list-item';
+                item.innerHTML = `
+                    <strong>${officer.nama} - ${minit.tarikh}</strong>
+                    <span>${minit.tajuk}</span>
+                `;
+                item.onclick = () => showMinitDetail(minit.id);
+                container.appendChild(item);
+            });
+        }
+
+        async function updateMinitStatus(minitId, status, comment = '') {
+            const payload = { id: minitId, data: { status: status } };
+            if (status === 'Disahkan') {
+                payload.data.disahkan_oleh = currentUser.nama; // Gunakan nama, bukan ID
+                payload.data.disahkan_pada = new Date().toISOString().split('T')[0];
+            } else if (status === 'Ditolak') {
+                 payload.data.komen_penolakan = comment;
+                 payload.data.status = `Ditolak (${comment || 'Tiada sebab'})`;
+            }
+            const result = await callGoogleScript('updateMinit', payload);
+            if(result){
+                alert(status === 'Disahkan' ? '✅ Minit curai telah disahkan!' : '❌ Minit curai telah ditolak.');
+                await renderPengesahList();
+                showPage('pengesah-main');
+            }
+        }
+        
+        async function renderPTMinitList() {
+            await loadInitialData();
+            const container = document.getElementById('ptMinitList');
+            container.innerHTML = '';
+            const filterNama = document.getElementById('filterNama').value.toLowerCase();
+            const filterTarikh = document.getElementById('filterTarikh').value;
+
+            let filteredMinit = allMinit.filter(minit => {
+                const officer = users[minit.no_kp_pegawai];
+                if (!officer) return false;
+                const namaMatch = officer.nama.toLowerCase().includes(filterNama);
+                const tarikhMatch = !filterTarikh || minit.tarikh === filterTarikh;
+                return namaMatch && tarikhMatch;
+            }).sort((a, b) => b.id - a.id);
+
+            if (filteredMinit.length === 0) {
+                container.innerHTML = '<p>Tiada minit curai dijumpai berdasarkan tapisan semasa.</p>';
+                return;
+            }
+            
+            const table = document.createElement('table');
+            table.className = 'table';
+            table.innerHTML = `<thead><tr><th>Tarikh</th><th>Pegawai</th><th>Tajuk</th><th>Status</th><th>Tindakan</th></tr></thead><tbody></tbody>`;
+            const tbody = table.querySelector('tbody');
+
+            filteredMinit.forEach(minit => {
+                const officer = users[minit.no_kp_pegawai];
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${minit.tarikh}</td>
+                    <td>${officer ? officer.nama : 'N/A'}</td>
+                    <td>${minit.tajuk}</td>
+                    <td>${minit.status}</td>
+                    <td><button class="btn btn-secondary btn-sm" onclick="showMinitDetail(${minit.id})">Lihat</button></td>
+                `;
+                tbody.appendChild(row);
+            });
+            container.appendChild(table);
+        }
+        
+        function clearFilters() {
+            document.getElementById('filterNama').value = '';
+            document.getElementById('filterTarikh').value = '';
+            renderPTMinitList();
+        }
+
+        function showMinitDetail(minitId) {
+            const minit = allMinit.find(m => m.id == minitId);
+            const officer = users[minit.no_kp_pegawai];
+            const container = document.getElementById('detailMinitCard');
+
+            let actionButtons = '';
+            if (currentUser.role === 'pengesah' && minit.status === 'Menunggu Pengesahan') {
+                actionButtons = `
+                    <button class="btn btn-success" onclick="updateMinitStatus(${minit.id}, 'Disahkan')">✅ Sahkan</button>
+                    <button class="btn btn-danger" onclick="const reason = prompt('Sila nyatakan sebab penolakan:'); if (reason !== null) updateMinitStatus(${minit.id}, 'Ditolak', reason);">❌ Tolak</button>
+                `;
+            }
+            if (currentUser.role === 'pegawai' && minit.status === 'Draf') {
+                actionButtons = `
+                    <button class="btn btn-primary" onclick="editDraft(${minit.id})">✍️ Sambung Edit</button>
+                    <button class="btn btn-danger" onclick="deleteDraft(${minit.id})">🗑️ Padam Draf</button>
+                `;
+            }
+            if (minit.status === 'Disahkan') {
+                 actionButtons += `<button class="btn btn-primary" onclick="generatePDF(${minit.id})">📄 Jana PDF</button>`;
+            }
+
+            let backButton = '';
+            if (currentUser.role === 'pegawai') backButton = `<button class="btn btn-secondary" onclick="showPage('pegawai-main')">🔙 Kembali</button>`;
+            else if (currentUser.role === 'pengesah') backButton = `<button class="btn btn-secondary" onclick="showPage('pengesah-main')">🔙 Kembali</button>`;
+            else if (currentUser.role === 'pembantu-tadbir') backButton = `<button class="btn btn-secondary" onclick="showPage('pt-main')">🔙 Kembali</button>`;
+
+            container.innerHTML = `
+                <a href="#" class="logout-btn" onclick="logout()">Log Keluar</a>
+                <h2>📄 Paparan Minit Curai</h2>
+                <div class="read-only-field"><strong>Disediakan oleh:</strong> ${officer.nama} (${officer.jawatan})</div>
+                <div class="read-only-field"><strong>Tajuk / Perkara:</strong> ${minit.tajuk}</div>
+                <div class="read-only-field"><strong>Tarikh:</strong> ${minit.tarikh}</div>
+                <div class="read-only-field"><strong>Masa:</strong> ${minit.masa_mula} - ${minit.masa_tamat}</div>
+                <div class="read-only-field"><strong>Tempat:</strong> ${minit.tempat}</div>
+                <div class="read-only-field"><strong>Anjuran:</strong> ${minit.anjuran}</div>
+                <div class="read-only-field"><strong>Kehadiran:</strong> <pre>${minit.kehadiran}</pre></div>
+                <div class="read-only-field"><strong>Perbincangan:</strong> <pre>${minit.perbincangan}</pre></div>
+                <div class="read-only-field"><strong>Tindakan Susulan:</strong> <pre>${minit.tindakan}</pre></div>
+                <div class="read-only-field"><strong>Status:</strong> ${minit.status}</div>
+                <div class="form-actions">
+                    ${actionButtons}
+                    ${backButton}
+                </div>
+            `;
+            showPage('paparan-minit');
+        }
+
+        // ===================================================================================
+        // FUNGSI JANA PDF
+        // ===================================================================================
+        function generatePDF(minitId) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            const minit = allMinit.find(m => m.id == minitId);
+            const officer = users[minit.no_kp_pegawai];
+
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(16);
+            doc.text("MINIT CURAI", 105, 20, { align: "center" });
+            doc.setFontSize(12);
+            doc.text("PEJABAT PENDIDIKAN DAERAH MERSING", 105, 28, { align: "center" });
+            doc.setLineWidth(0.5);
+            doc.line(20, 35, 190, 35);
+
+            let y = 50;
+            const margin = 20;
+            const rightMargin = 190;
+            const valueOffset = 50;
+
+            function addField(label, value) {
+                if (!value) value = "-";
+                if (y > 270) { doc.addPage(); y = 20; }
+                doc.setFont("helvetica", "bold");
+                doc.text(label, margin, y);
+                doc.setFont("helvetica", "normal");
+                const splitValue = doc.splitTextToSize(value.toString(), rightMargin - margin - valueOffset);
+                doc.text(splitValue, margin + valueOffset, y);
+                y += (splitValue.length * 5) + 5;
+            }
+            
+            addField("1. NAMA PEGAWAI:", officer.nama);
+            addField("2. JAWATAN:", officer.jawatan);
+            addField("3. TAJUK/PROGRAM:", minit.tajuk);
+            addField("4. TARIKH:", minit.tarikh);
+            addField("5. MASA:", `${minit.masa_mula} - ${minit.masa_tamat}`);
+            addField("6. TEMPAT:", minit.tempat);
+            addField("7. ANJURAN:", minit.anjuran);
+            addField("8. KEHADIRAN:", minit.kehadiran);
+            addField("9. ISU/PERBINCANGAN:", minit.perbincangan);
+            addField("10. TINDAKAN SUSULAN:", minit.tindakan);
+
+            y += 15;
+            doc.text("Disediakan oleh,", margin, y);
+            y += 20;
+            doc.text("...........................................", margin, y);
+            y += 5;
+            doc.text(`(${officer.nama})`, margin, y);
+            y += 10;
+            doc.text("Disahkan oleh,", margin, y);
+            y += 20;
+            doc.text("...........................................", margin, y);
+            y += 5;
+            doc.text("(Ketua Sektor / Ketua Unit)", margin, y);
+
+            doc.save(`minit-curai-${minit.tarikh}-${officer.nama}.pdf`);
+        }
+
+    </script>
+</body>
+</html>
+
